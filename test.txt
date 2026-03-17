@@ -1,0 +1,54 @@
+<?php
+session_start();
+
+// Dummy user id for session
+if(!isset($_SESSION['user_id'])){
+    $_SESSION['user_id'] = 1;
+}
+
+// Fetch poll questions from Python API
+$apiUrl = 'http://127.0.0.1:8001/api/questions/';
+$questionsJson = file_get_contents($apiUrl);
+
+// Decode JSON safely
+$questions = json_decode($questionsJson, true);
+?>
+
+<div class="container mt-5">
+    <h2>Poll Questions</h2>
+
+    <?php if(!empty($questions) && is_array($questions)): ?>
+        <form method="POST" action="vote.php">
+            <?php foreach($questions as $index => $q): ?>
+                <?php $question_text = $q['question_text'] ?? 'No question'; ?>
+                <div class="card mb-3">
+                    <div class="card-body">
+                        <h5 class="card-title"><?php echo htmlspecialchars($question_text); ?></h5>
+
+                        <?php if(isset($q['choices']) && is_array($q['choices'])): ?>
+                            <?php foreach($q['choices'] as $choice): ?>
+                                <?php $choice_text = $choice['choice_text'] ?? 'No choice'; ?>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio"
+                                           name="choice_id_<?php echo $index; ?>"
+                                           value="<?php echo $choice['id'] ?? ''; ?>"
+                                           id="choice_<?php echo $choice['id'] ?? $index; ?>">
+                                    <label class="form-check-label" for="choice_<?php echo $choice['id'] ?? $index; ?>">
+                                        <?php echo htmlspecialchars($choice_text); ?>
+                                        <span class="text-muted">(Votes: <?php echo $choice['votes'] ?? 0; ?>)</span>
+                                    </label>
+                                </div>
+                            <?php endforeach; ?>
+                        <?php else: ?>
+                            <p>No choices available.</p>
+                        <?php endif; ?>
+                    </div>
+                </div>
+            <?php endforeach; ?>
+
+            <button type="submit" class="btn btn-primary">Submit Vote</button>
+        </form>
+    <?php else: ?>
+        <p>No poll questions available.</p>
+    <?php endif; ?>
+</div>
